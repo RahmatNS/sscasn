@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SSCASN 2026 Explorer — Custom Grouping & Indeks Persaingan Mikro</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Running Promo Ticker Bar -->
+  <div class="promo-ticker-bar">
+    <a href="https://cekcv.com?utm_source=sscasn_explorer&utm_medium=ticker" target="_blank" rel="noopener noreferrer" title="Klik untuk cek & optimasi CV ATS Anda di cekcv.com">
+      <div class="promo-ticker-track">
+        <span>🚀 Persiapan karir BUMN, Swasta &amp; Profesional sambil nunggu pengumuman CASN? Cek skor ATS &amp; review CV otomatis dalam hitungan detik di <span class="promo-cta-pill">cekcv.com →</span></span>
+        <span>✨ Jangan sampai gugur administrasi gara-gara format CV kurang optimal — Rapikan &amp; tingkatkan peluang lolos seleksi kerja sekarang di <span class="promo-cta-pill">cekcv.com →</span></span>
+        <span>🎯 Gratis dicoba! Analisis kekuatan CV Anda dengan AI &amp; sesuaikan dengan posisi impian hanya di <span class="promo-cta-pill">cekcv.com →</span></span>
+      </div>
+    </a>
+  </div>
+
+  <header>
+    <div>
+      <h1>SSCASN 2026 Explorer & Custom Grouping</h1>
+      <div class="sub" id="meta-info">Memuat dataset offline...</div>
+    </div>
+    <div class="preset-bar">
+      <button class="btn btn-primary" onclick="saveMyProfile()" title="Simpan kombinasi filter di kiri sebagai preset pribadi di browser ini">💾 Simpan Filter Saya</button>
+      <button class="btn btn-accent-outline" id="btn-load-profile" onclick="loadMyProfile()" style="display:none;">⚡ Muat Filter Saya</button>
+      <button class="btn" onclick="applyPreset('it')">Preset: Rumpun IT</button>
+      <button class="btn" onclick="applyPreset('no_hassle')">Preset: Tanpa TOEFL & Dokter</button>
+      <button class="btn" onclick="openApplicantModal()">📊 Edit Data Pelamar Instansi</button>
+      <button class="btn" onclick="applyPreset('reset')">Reset</button>
+      <button class="btn" id="btn-bookmarks" onclick="toggleBookmarksOnly()">★ Tersimpan (<span id="bm-count">0</span>)</button>
+    </div>
+  </header>
+
+  <div class="layout">
+    <aside>
+      <div class="field">
+        <label>Event Seleksi</label>
+        <select id="f-event" onchange="runQuery()"></select>
+      </div>
+
+      <div class="row-2">
+        <div class="field">
+          <label>Jenjang</label>
+          <select id="f-jenjang" onchange="runQuery()"></select>
+        </div>
+        <div class="field">
+          <label>Jenis Formasi</label>
+          <select id="f-jenis-formasi" onchange="runQuery()"></select>
+        </div>
+      </div>
+
+      <div class="field">
+        <label>Pilih Pendidikan Eksak (Ketik & Klik)</label>
+        <input type="text" id="f-pendidikan-input" placeholder="Contoh: S-1 ILMU KOMPUTER" autocomplete="off" oninput="onPendidikanInput()" onfocus="showPendidikanSuggestions()" />
+        <div class="prodi-suggest" id="prodi-suggest"></div>
+      </div>
+
+      <div class="field">
+        <label>Atau Kata Kunci Rumpun Prodi</label>
+        <input type="text" id="f-prodi-like" placeholder="Misal: INFORMATIKA / AKUNTANSI" oninput="debouncedQuery()" />
+      </div>
+
+      <div class="field">
+        <label>Instansi</label>
+        <select id="f-instansi" onchange="runQuery()"></select>
+      </div>
+
+      <div class="field">
+        <label>Cari Jabatan / Unit / Lokasi</label>
+        <input type="text" id="f-q" placeholder="Misal: Pranata Komputer / Pusdatin" oninput="debouncedQuery()" />
+      </div>
+
+      <div class="row-2">
+        <div class="field">
+          <label>Usia Anda</label>
+          <input type="number" id="f-usia" placeholder="Mis: 27" min="18" max="60" oninput="debouncedQuery()" />
+        </div>
+        <div class="field">
+          <label>Min Gaji Maks (Rp)</label>
+          <input type="number" id="f-min-gaji" placeholder="7500000" step="500000" oninput="debouncedQuery()" />
+        </div>
+      </div>
+
+      <div class="field">
+        <label>Maks Lebar Pintu Prodi (Filter Sniper)</label>
+        <input type="number" id="f-max-prodi" placeholder="Misal: 15 (kosongkan = semua)" min="1" oninput="debouncedQuery()" />
+      </div>
+
+      <div class="toggles">
+        <label style="font-size:11px;font-weight:700;color:var(--accent);text-transform:uppercase;">Filter Smart & Anti-Ribet</label>
+        <label class="toggle-item"><input type="checkbox" id="t-jkt" onchange="runQuery()" /> Khusus Jakarta / Kantor Pusat</label>
+        <label class="toggle-item"><input type="checkbox" id="t-no-toefl" onchange="runQuery()" /> Tanpa Syarat TOEFL / IELTS</label>
+        <label class="toggle-item"><input type="checkbox" id="t-no-dokter" onchange="runQuery()" /> Tanpa Surat Dokter / TB / BMI</label>
+        <label class="toggle-item"><input type="checkbox" id="t-no-hassle" onchange="runQuery()" /> Bebas Semua Berkas Ribet (SKCK dll)</label>
+        <label class="toggle-item"><input type="checkbox" id="t-no-crowd" onchange="runQuery()" /> Hindari Prodi Umum & SLTA Terbuka</label>
+      </div>
+    </aside>
+
+    <main>
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <div class="k-label">Formasi Cocok</div>
+          <div class="k-val" id="k-formasi">-</div>
+          <div class="k-sub" id="k-instansi">- instansi</div>
+        </div>
+        <div class="kpi-card">
+          <div class="k-label">Total Kuota Kursi</div>
+          <div class="k-val" id="k-kuota">-</div>
+          <div class="k-sub">Akumulasi kebutuhan</div>
+        </div>
+        <div class="kpi-card">
+          <div class="k-label">Rata-rata Gaji Maks</div>
+          <div class="k-val" id="k-avg-gaji">-</div>
+          <div class="k-sub" id="k-top-gaji">Tertinggi: -</div>
+        </div>
+        <div class="kpi-card">
+          <div class="k-label">Rata-rata Skor Mikro</div>
+          <div class="k-val" id="k-micro">-</div>
+          <div class="k-sub" id="k-query-ms">0=Longgar • 100=Zona Merah</div>
+        </div>
+      </div>
+
+      <!-- Custom Grouping Table -->
+      <div class="section-box">
+        <div class="section-head">
+          <h2>Custom Grouping & Agregasi (Klik baris untuk drill-down, klik header untuk sort)</h2>
+          <div class="controls-inline">
+            <span style="font-size:12px;color:var(--muted);">Group By:</span>
+            <select id="group-by" onchange="runQuery()">
+              <option value="instansi">Instansi</option>
+              <option value="nama_jabatan">Nama Jabatan</option>
+              <option value="lokasi_level_2">Unit Eselon / Wilayah</option>
+              <option value="rentang_gaji">Kelompok Gaji Maksimal</option>
+              <option value="micro_comp_label">Kategori Persaingan Mikro</option>
+              <option value="prodi">Program Studi</option>
+              <option value="jenis_formasi">Jenis Formasi</option>
+            </select>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th class="sortable" onclick="sortGroupTable('group_key')">Kelompok <span id="gs-group_key">↕</span></th>
+                <th class="num sortable" onclick="sortGroupTable('jml_formasi')">Jml Formasi <span id="gs-jml_formasi">↕</span></th>
+                <th class="num sortable active" onclick="sortGroupTable('total_kuota')">Total Kuota <span id="gs-total_kuota">↓</span></th>
+                <th class="num sortable" onclick="sortGroupTable('max_gaji')">Rentang Gaji <span id="gs-max_gaji">↕</span></th>
+                <th class="num sortable" onclick="sortGroupTable('avg_prodi_width')">Rata2 Lebar Prodi <span id="gs-avg_prodi_width">↕</span></th>
+                <th class="num sortable" onclick="sortGroupTable('avg_agency_ratio')">Rasio Instansi <span id="gs-avg_agency_ratio">↕</span></th>
+                <th class="num sortable" onclick="sortGroupTable('avg_micro_score')">Skor Persaingan Mikro <span id="gs-avg_micro_score">↕</span></th>
+              </tr>
+            </thead>
+            <tbody id="group-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Individual Formations Explorer -->
+      <div class="section-box">
+        <div class="section-head">
+          <h2>Daftar Rincian Formasi (<span id="rows-shown">0</span> dari <span id="rows-total">0</span> — klik baris untuk detail syarat & jobdesc)</h2>
+          <div class="controls-inline">
+            <span style="font-size:12px;color:var(--muted);">Urutkan:</span>
+            <select id="sort-by" onchange="syncSortIndicators(); sortAndRenderRows()">
+              <option value="micro_asc">Persaingan Mikro: Terendah → Tertinggi</option>
+              <option value="micro_desc">Persaingan Mikro: Tertinggi → Terendah</option>
+              <option value="kuota_desc">Kuota: Terbesar → Terkecil</option>
+              <option value="kuota_asc">Kuota: Terkecil → Terbesar</option>
+              <option value="prodi_asc">Lebar Prodi: Paling Sempit → Terlebar (Sniper)</option>
+              <option value="prodi_desc">Lebar Prodi: Paling Lebar → Tersempit</option>
+              <option value="gaji_desc">Gaji: Tertinggi → Terendah</option>
+              <option value="gaji_asc">Gaji: Terendah → Tertinggi</option>
+              <option value="ratio_asc">Rasio Submit Instansi: Terendah → Tertinggi</option>
+              <option value="ratio_desc">Rasio Submit Instansi: Tertinggi → Terendah</option>
+            </select>
+            <button class="btn" onclick="exportCSV()">Export CSV</button>
+          </div>
+        </div>
+        <div class="table-wrap tall">
+          <table>
+            <thead>
+              <tr>
+                <th> ★ </th>
+                <th>Instansi & Jabatan</th>
+                <th>Unit / Lokasi Penempatan</th>
+                <th class="num sortable" id="th-kuota" onclick="toggleRowSort('kuota', 'desc')">Kuota <span id="rs-kuota">↕</span></th>
+                <th class="num sortable" id="th-gaji" onclick="toggleRowSort('gaji', 'desc')">Rentang Gaji <span id="rs-gaji">↕</span></th>
+                <th class="num sortable" id="th-prodi" onclick="toggleRowSort('prodi', 'asc')">Lebar Prodi <span id="rs-prodi">↕</span></th>
+                <th>Berkas</th>
+                <th class="sortable active" id="th-micro" onclick="toggleRowSort('micro', 'asc')">Indeks Persaingan (Instansi vs Mikro) <span id="rs-micro">↑</span></th>
+              </tr>
+            </thead>
+            <tbody id="rows-tbody"></tbody>
+          </table>
+        </div>
+        <div class="load-more-bar" id="load-more-wrap" style="display:none;">
+          <button class="btn btn-primary" id="btn-load-more" onclick="loadMoreRows()">Muat 150 Formasi Berikutnya</button>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- Slide-over Detail Drawer -->
+  <div class="drawer-backdrop" id="drawer-bg" onclick="if(event.target===this) closeDrawer()">
+    <div class="drawer" id="drawer-content"></div>
+  </div>
+
+  <!-- Editable Applicant Stats Modal -->
+  <div class="modal-backdrop" id="stats-modal-bg" onclick="if(event.target===this) closeApplicantModal()">
+    <div class="modal-card">
+      <div class="modal-head">
+        <div>
+          <h3>📊 Update Data Pelamar & Submit per Instansi</h3>
+          <div style="font-size:12px;color:var(--muted);">Ubah angka sesuai rilis statistik BKN terbaru — rasio instansi & Skor Persaingan Mikro seluruh 23.441 formasi akan otomatis dihitung ulang dan disimpan di browser Anda.</div>
+        </div>
+        <button class="btn" onclick="closeApplicantModal()">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="field">
+          <label>Label Tanggal / Sumber Data Pelamar</label>
+          <input type="text" id="stats-label-input" placeholder="Misal: Update BKN per 6 Desember 2026" />
+        </div>
+        <div class="table-wrap" style="max-height:420px;border:1px solid var(--border);border-radius:8px;">
+          <table>
+            <thead>
+              <tr>
+                <th>Instansi</th>
+                <th class="num">Total Kuota</th>
+                <th class="num">Jml Pelamar</th>
+                <th class="num">Jml Submit</th>
+                <th class="num">Rasio Submit/Kuota</th>
+              </tr>
+            </thead>
+            <tbody id="stats-modal-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button class="btn" onclick="resetApplicantStats()">Kembalikan ke Default (4 Desember)</button>
+        <div style="display:flex;gap:8px;">
+          <button class="btn" onclick="closeApplicantModal()">Batal</button>
+          <button class="btn btn-primary" onclick="saveApplicantStats()">Simpan & Hitung Ulang Skor</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="data/sscasn_bundle.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
